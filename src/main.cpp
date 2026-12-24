@@ -1,5 +1,8 @@
 #include "main.h"
 
+#include <algorithm>
+#include <cmath>
+
 // Chassis constructor
 ez::Drive chassis(
     // These are your drive motors, the first motor is used for sensing!
@@ -277,11 +280,34 @@ void opcontrol() {
 
     const int turn_deadband = 10;
     const int drive_deadband = 10;
-    const double kP_heading = 1.0;
-    const int max_correction = 35;
+    const double kP_heading = 3.0;             // 1 derece sapma başına motor gücü
+    const double kD_heading = 0.1;             // 1 derece/sn dönüş hızı başına motor gücü (salınımı azaltır)
+    const double max_correction = 35.0;
+    const double settled_rate = 15.0;          // Bu dönüş hızının (derece/sn) altında dönüş bitmiş sayılır
+    const std::uint32_t settle_timeout = 300;  // Dönüşün durması için en fazla bekleme (ms)
 
     static double target_heading_deg = 0.0;
     static bool holding_heading = false;
+    static double last_heading_deg = 0.0;
+    static double heading_rate = 0.0;  // Filtrelenmiş dönüş hızı (derece/sn)
+    static std::uint32_t last_time = 0;
+    static std::uint32_t straight_start = 0;
+
+    const std::uint32_t now = pros::millis();
+    const std::uint32_t dt = now - last_time;
+    const double heading_deg = chassis.odom_theta_get();
+
+    if (dt > 100) {
+      // İlk döngü ya da uzun duraklama (ör. otonom çalıştı, IMU sıfırlandı): eski hedefi kullanma
+      heading_rate = 0.0;
+      holding_heading = false;
+      straight_start = now;
+    } else if (dt > 0) {
+      const double raw_rate = (heading_deg - last_heading_deg) * 1000.0 / dt;
+      heading_rate += 0.3 * (raw_rate - heading_rate);
+    }
+    last_heading_deg = heading_deg;
+    last_time = now;
 
     int forward_input = master.get_analog(ANALOG_LEFT_Y);
     int turn_input = master.get_analog(ANALOG_RIGHT_X);
@@ -289,26 +315,39 @@ void opcontrol() {
     chassis.opcontrol_arcade_standard(ez::SPLIT);
 
     if (std::abs(turn_input) <= turn_deadband && std::abs(forward_input) > drive_deadband) {
-      if (!holding_heading) {
-        target_heading_deg = chassis.odom_theta_get();
+      // Dönüş tuşu bırakıldıktan sonra robot hâlâ dönüyorsa, hedef açıyı kaydetmeden önce durmasını bekle
+      if (!holding_heading &&
+          (std::fabs(heading_rate) < settled_rate || now - straight_start >= settle_timeout)) {
+        target_heading_deg = heading_deg;
         holding_heading = true;
       }
 
-      double error_deg = target_heading_deg - chassis.odom_theta_get();
-      int correction = static_cast<int>(error_deg * kP_heading);
+      if (holding_heading) {
+        const double error_deg = target_heading_deg - heading_deg;
+        const double correction = std::clamp(error_deg * kP_heading - heading_rate * kD_heading,
+                                             -max_correction, max_correction);
 
-      if (correction > max_correction) correction = max_correction;
-      if (correction < -max_correction) correction = -max_correction;
+        // drive_set hız sınırını uygulamaz, bu yüzden yavaş modu (A tuşu) burada uygula
+        const double speed_limit = chassis.opcontrol_speed_max_get();
+        const double forward = forward_input * speed_limit / 127.0;
 
-      if (forward_input > drive_deadband) {
-        // İleri gidişte mevcut çalışan davranış
-        chassis.drive_set(forward_input + correction, forward_input - correction);
-      } else {
-        // Geri gidişte: sapma artarsa correction işaretini ters çevir (-correction yerine +correction)
-        chassis.drive_set(forward_input - correction, forward_input + correction);
+        // Sol + / sağ - her zaman saat yönünde döndürür; ileri ve geri için işaret aynıdır
+        double left = forward + correction;
+        double right = forward - correction;
+
+        // Sınır aşılırsa iki tarafı birlikte kaydır ki düzeltme farkı korunsun
+        const double excess = std::max(std::fabs(left), std::fabs(right)) - speed_limit;
+        if (excess > 0) {
+          const double shift = forward > 0 ? -excess : excess;
+          left += shift;
+          right += shift;
+        }
+
+        chassis.drive_set(static_cast<int>(std::lround(left)), static_cast<int>(std::lround(right)));
       }
     } else {
       holding_heading = false;
+      straight_start = now;
     }
 
     if (master.get_digital(DIGITAL_L1)) {
