@@ -111,6 +111,9 @@ void initialize() {
   });
 
   chassis.initialize();
+  // IMU kalibrasyonu (pembe bar) bitince titret: "." = tamam, "---" = hata
+  master.rumble(chassis.drive_imu_calibrated() ? "." : "---");
+  pros::delay(100);  // Kumanda 50 ms'den sık güncellenemez, yoksa titreşim ya da yazı kaybolur
   ez::as::initialize();
   ez::as::auton_selector.auton_page_current = 0;
   ez::as::auton_selector.selected_auton_print();
@@ -182,10 +185,6 @@ void ez_screen_task() {
     if (!pros::competition::is_connected()) {
       if (chassis.odom_enabled() && !chassis.pid_tuner_enabled()) {
         if (ez::as::page_blank_is_on(0)) {
-          ez::screen_print("x: " + util::to_string_with_precision(chassis.odom_x_get()) +
-                               "\ny: " + util::to_string_with_precision(chassis.odom_y_get()) +
-                               "\na: " + util::to_string_with_precision(chassis.odom_theta_get()),
-                           1);
 
           screen_print_tracker(chassis.odom_tracker_left, "l", 4);
           screen_print_tracker(chassis.odom_tracker_right, "r", 5);
