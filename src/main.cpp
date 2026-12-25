@@ -261,7 +261,7 @@ void ez_template_extras() {
 }
 
 void opcontrol() {
-  chassis.drive_brake_set(MOTOR_BRAKE_COAST);
+  chassis.drive_brake_set(MOTOR_BRAKE_BRAKE);
 
   while (true) {
     // Yarışma kontrolcüsü bağlıyken kumanda modu biterse döngüden çık
