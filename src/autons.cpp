@@ -406,9 +406,37 @@ void urazA() {
   Cascade.move_relative(-240, 100);
   chassis.pid_wait();
 }
+
+void urazB() {
+  chassis.odom_xyt_set(6.9_in, -66.6_in, 0_deg);
+  Cascade.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+
+  chassis.pid_drive_set(-6_in, 80);
+  Toggle.move_relative(900, 100);
+  pros::delay(2000);
+  chassis.pid_wait();
+  
+  chassis.pid_drive_set(6_in, 60);
+  chassis.pid_wait();
+  Cascade.move(127);
+  pros::delay(250);
+  Cascade.brake();
+  chassis.pid_turn_set(-75_deg, 60);
+  chassis.pid_wait();
+  chassis.pid_odom_ptp_set({{-14.0_in, -49.5_in}, ez::fwd, 75});
+  chassis.pid_wait();
+  claw_state = !claw_state;
+  Claw.set_value(claw_state);
+  pros::delay(500);
+
+  // Straight segment 2
+  chassis.pid_odom_ptp_set({{-1.0_in, -49.5_in}, ez::rev, 80});
+  Cascade.move_relative(-240, 100);
+  chassis.pid_wait();
+}
 ///
 //
-void urazB() {
+void urazC() {
   chassis.odom_theta_set(0_deg);
   double start_deg = chassis.odom_theta_get();
 

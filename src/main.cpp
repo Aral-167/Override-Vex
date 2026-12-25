@@ -92,10 +92,10 @@ void initialize() {
   default_constants();
 
   ez::as::auton_selector.autons_add({
-      {"Drive\n\nDrive forward and come back", drive_example},
+      
       {"UrazA\n\n***", urazA},
       {"UrazB\n\n****", urazB},
-      {"Turn\n\nTurn 3 times.", turn_example},
+      {"UrazC\n\n****", urazC},
       {"Drive and Turn\n\nDrive forward, turn, come back", drive_and_turn},
       {"Drive and Turn\n\nSlow down during drive", wait_until_change_speed},
       {"Swing Turn\n\nSwing in an 'S' curve", swing_example},
@@ -165,7 +165,7 @@ void autonomous() {
   // Ekranda o an hangi sayfa görünüyorsa (auton_page_current) kesin olarak onu çalıştırır
   if (ez::as::auton_selector.auton_count > 0) {
     ez::as::auton_selector.Autons[ez::as::auton_selector.auton_page_current].auton_call();
-  }
+}
 }
 
 void screen_print_tracker(ez::tracking_wheel* tracker, std::string name, int line) {
@@ -382,11 +382,6 @@ void opcontrol() {
       claw_state = !claw_state;
       Claw.set_value(claw_state);
     }
-
-    // Read final heading after the turn finishes
-    double end_deg = chassis.odom_theta_get();
-
-    master.print(0, 0, "End: %.1f deg", end_deg);
 
     pros::delay(ez::util::DELAY_TIME);
   }

@@ -19,3 +19,4 @@ void measure_offsets();
 //BURAYA EKLE
 void urazA();
 void urazB();
+void urazC();
