@@ -384,7 +384,7 @@ void urazA() {
   Cascade.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 
   chassis.pid_drive_set(-6_in, 80);
-  Toggle.move_relative(900, 100);
+  Toggle.move_relative(800, 100);
   pros::delay(2000);
   chassis.pid_wait();
   
@@ -393,7 +393,7 @@ void urazA() {
   Cascade.move(127);
   pros::delay(250);
   Cascade.brake();
-  chassis.pid_turn_set(165_deg, 60);
+  chassis.pid_turn_set(180_deg, 60);
   chassis.pid_wait();
   chassis.pid_odom_ptp_set({{-49.5_in, -14.0_in}, ez::fwd, 75});
   chassis.pid_wait();
@@ -412,18 +412,18 @@ void urazB() {
   Cascade.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 
   chassis.pid_drive_set(-6_in, 80);
-  Toggle.move_relative(900, 100);
+  Toggle.move_relative(750, 100);
   pros::delay(2000);
   chassis.pid_wait();
   
-  chassis.pid_drive_set(6_in, 60);
+  chassis.pid_drive_set(5.5_in, 60);
   chassis.pid_wait();
   Cascade.move(127);
   pros::delay(250);
   Cascade.brake();
-  chassis.pid_turn_set(-75_deg, 60);
+  chassis.pid_turn_set(-90_deg, 60);
   chassis.pid_wait();
-  chassis.pid_odom_ptp_set({{-14.0_in, -49.5_in}, ez::fwd, 75});
+  chassis.pid_odom_ptp_set({{-14.0_in, -55.0_in}, ez::fwd, 75});
   chassis.pid_wait();
   claw_state = !claw_state;
   Claw.set_value(claw_state);
@@ -431,19 +431,126 @@ void urazB() {
 
   // Straight segment 2
   chassis.pid_odom_ptp_set({{-1.0_in, -49.5_in}, ez::rev, 80});
-  Cascade.move_relative(-240, 100);
+  Cascade.move(-127);
+  pros::delay(250);
+  Cascade.brake();
   chassis.pid_wait();
 }
 ///
 //
-void urazC() {
-  chassis.odom_theta_set(0_deg);
-  double start_deg = chassis.odom_theta_get();
 
-  // Command a 90-degree right turn (use -90_deg if your sign convention is reversed)
-  chassis.pid_drive_set(24_in, DRIVE_SPEED);
+void urazSag() {
+  Cascade.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  Toggle.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);  // durunca boşta dönmesin
+  chassis.pid_drive_set(-7.5_in, 80);
+  double toggle_start = Toggle.get_position();
+  int elapsed = 0;
+  Toggle.move(127);
+  while (Toggle.get_position() - toggle_start < 620 && elapsed < 3000) {  // 1200 = derece, 3000 = ms zaman aşımı
+    pros::delay(10);
+    elapsed += 10;
+  }
+  Toggle.brake();
   chassis.pid_wait();
+  chassis.pid_drive_set(16.5_in, 80);
+  chassis.pid_wait();
+  Cascade.move(127);
+  pros::delay(250);
+  Cascade.brake();
+  chassis.pid_turn_set(90_deg, 60);
+  chassis.pid_wait();
+  chassis.pid_drive_set(16.7_in, 85);
+  chassis.pid_wait();
+  Cascade.move(-127);
+  pros::delay(250);
+  Cascade.brake();
+  claw_state = !claw_state;
+  Claw.set_value(claw_state);
+  pros::delay(250);
+  chassis.pid_drive_set(-16_in,80);
+}
 
-  chassis.pid_turn_set(90_deg, TURN_SPEED);
+void urazSolBabis() {
+  Cascade.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  Toggle.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);  // durunca boşta dönmesin
+  chassis.pid_drive_set(-7.5_in, 80);
+  double toggle_start = Toggle.get_position();
+  int elapsed = 0;
+  Toggle.move(127);
+  while (Toggle.get_position() - toggle_start < 620 && elapsed < 3000) {  // 1200 = derece, 3000 = ms zaman aşımı
+    pros::delay(10);
+    elapsed += 10;
+  }
+  Toggle.brake();
   chassis.pid_wait();
+  chassis.pid_drive_set(16.5_in, 80);
+  chassis.pid_wait();
+  Cascade.move(127);
+  pros::delay(250);
+  Cascade.brake();
+  chassis.pid_turn_set(-90_deg, 60);
+  chassis.pid_wait();
+  chassis.pid_drive_set(16.7_in, 85);
+  chassis.pid_wait();
+  Cascade.move(-127);
+  pros::delay(250);
+  Cascade.brake();
+  claw_state = !claw_state;
+  Claw.set_value(claw_state);
+  pros::delay(250);
+  chassis.pid_drive_set(-16_in,80);
+}
+
+
+void urazSolBelki() {
+  Cascade.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  Toggle.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);  // durunca boşta dönmesin
+  chassis.pid_drive_set(-7_in, 80);
+  double toggle_start = Toggle.get_position();
+  int elapsed = 0;
+  Toggle.move(127);
+  while (Toggle.get_position() - toggle_start < 600 && elapsed < 3000) {  // 1200 = derece, 3000 = ms zaman aşımı
+    pros::delay(10);
+    elapsed += 10;
+  }
+  Toggle.brake();
+  chassis.pid_wait();
+  chassis.pid_drive_set(16.5_in, 80);
+  chassis.pid_wait();
+  Cascade.move(127);
+  pros::delay(250);
+  Cascade.brake();
+  chassis.pid_turn_set(-90_deg, 60);
+  chassis.pid_wait();
+  chassis.pid_drive_set(16.7_in, 85);
+  chassis.pid_wait();
+  Cascade.move(-127);
+  pros::delay(250);
+  Cascade.brake();
+  claw_state = !claw_state;
+  Claw.set_value(claw_state);
+  pros::delay(250);
+  
+ chassis.odom_xyt_set(-13.5_in, -50.0_in, -90_deg);
+
+    // Curved segment 1
+    // Add this point to the PP/smoothed path for the curved section.
+    chassis.pid_odom_pp_set({{{7.5_in, -50.0_in}, ez::fwd, 85}});
+    chassis.pid_wait();
+
+    // Straight segment 2
+    chassis.pid_odom_ptp_set({{-19.8_in, -30.1_in}, ez::fwd, 70});
+    chassis.pid_wait();
+      claw_state = !claw_state;
+  Claw.set_value(claw_state);
+    // Straight segment 3
+    chassis.pid_odom_ptp_set({{-25.5_in, -19.5_in,}, ez::fwd, 80});
+    chassis.pid_wait();
+    
+
+    // Straight segment 4
+    chassis.pid_odom_ptp_set({{-24.9_in, -39.4_in}, ez::fwd, 80});
+    chassis.pid_wait();
+      claw_state = !claw_state;
+  Claw.set_value(claw_state);
 }
